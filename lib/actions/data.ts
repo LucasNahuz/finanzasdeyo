@@ -9,6 +9,9 @@ import {
   SAMPLE_CARDS,
   SAMPLE_ONGOING,
 } from "@/lib/domain/sample-data";
+import { saveBill, saveDebt, saveIncomeSettings } from "@/lib/actions/fixed";
+import { addMonthsToDate } from "@/lib/domain/bills";
+import { monthOf } from "@/lib/domain/dates";
 import { saveCardPurchase } from "@/lib/server/card-purchases";
 import { loadCards } from "@/lib/server/cards";
 import { createClient } from "@/lib/supabase/server";
@@ -108,6 +111,46 @@ export async function loadSampleData(): Promise<ActionResult<{ count: number }>>
     }
   } catch {
     return { ok: false, error: "Se cargaron los movimientos, pero fallaron las tarjetas de ejemplo." };
+  }
+
+  // Sueldo, gastos fijos (con alquiler y contrato) y un préstamo.
+  const month = monthOf(today);
+  const bill = (name: string, estimatedCents: number, dueDay: number) => ({
+    name,
+    categoryId: categoryIds.get(name) ?? "",
+    estimatedCents,
+    dueDay,
+    frequency: "monthly" as const,
+    anchorMonth: month,
+    paymentMethodId: methodIds.get("Banco") ?? null,
+    rent: null,
+  });
+  const contractStart = `${addMonthsToDate(today, -4).slice(0, 7)}-01`;
+  const fixed = await Promise.all([
+    saveIncomeSettings({ salaryCents: 180000000, payDay: 5, aguinaldoCents: null }),
+    saveBill(null, {
+      ...bill("Alquiler", 45000000, 10),
+      rent: {
+        startDate: contractStart,
+        durationMonths: 24,
+        adjustEveryMonths: 6,
+        indexName: "ICL",
+        nextAdjustmentDate: addMonthsToDate(contractStart, 6),
+      },
+    }),
+    saveBill(null, bill("Expensas", 9500000, 10)),
+    saveBill(null, bill("Internet", 3200000, 15)),
+    saveBill(null, bill("Luz", 2800000, 20)),
+    saveDebt(null, {
+      kind: "loan",
+      counterparty: "Banco Nación",
+      totalCents: null,
+      plan: { installmentCents: 8500000, installmentsCount: 12, nextNumber: 5, dueDay: 12 },
+      notes: null,
+    }),
+  ]);
+  if (fixed.some((result) => !result.ok)) {
+    return { ok: false, error: "Se cargaron los movimientos y tarjetas, pero fallaron los gastos fijos." };
   }
 
   refresh();

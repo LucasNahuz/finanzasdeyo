@@ -18,6 +18,7 @@ export type AppData = {
   /** Tarjetas de crédito, con sus resúmenes (para calcular cuándo vence una compra). */
   cards: CardInfo[];
   lastPaymentMethodId: string | null;
+  onboardingCompleted: boolean;
   /** Últimos gastos e ingresos, del más nuevo al más viejo. */
   recent: RecentEntry[];
 };
@@ -27,6 +28,7 @@ const EMPTY: AppData = {
   paymentMethods: [],
   cards: [],
   lastPaymentMethodId: null,
+  onboardingCompleted: true,
   recent: [],
 };
 
@@ -41,14 +43,14 @@ export const getAppData = cache(async (): Promise<AppData> => {
 
   let { data: settings } = await supabase
     .from("user_settings")
-    .select("last_payment_method_id")
+    .select("last_payment_method_id, onboarding_completed_at")
     .maybeSingle();
 
   if (!settings) {
     // Primera vez: crea ajustes, categorías precargadas y "Efectivo".
     const { error } = await supabase.rpc("bootstrap_user");
     if (error) throw new Error(`No se pudieron crear los datos iniciales: ${error.message}`);
-    settings = { last_payment_method_id: null };
+    settings = { last_payment_method_id: null, onboarding_completed_at: null };
   }
 
   const [categories, paymentMethods, recent, cards] = await Promise.all([
@@ -88,6 +90,7 @@ export const getAppData = cache(async (): Promise<AppData> => {
     })),
     cards,
     lastPaymentMethodId: settings.last_payment_method_id,
+    onboardingCompleted: settings.onboarding_completed_at !== null,
     recent: (recent.data ?? []).map((t) => ({
       kind: t.kind as "expense" | "income",
       amountCents: t.amount_cents,

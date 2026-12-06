@@ -105,6 +105,85 @@ export type PaymentInput = z.input<typeof paymentInputSchema>;
 export const statementDatesSchema = z.object({ closingDate: dateString, dueDate: dateString });
 export type StatementDatesInput = z.input<typeof statementDatesSchema>;
 
+export const billInputSchema = z.object({
+  name: z.string().trim().min(1, "Poné un nombre").max(60),
+  categoryId: z.uuid("Elegí una categoría"),
+  estimatedCents: cents,
+  dueDay: day,
+  frequency: z.enum(["monthly", "bimonthly", "yearly"]),
+  /** Primer mes en que vence (yyyy-MM). */
+  anchorMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes inválido"),
+  paymentMethodId: z.uuid().nullable(),
+  /** Datos del contrato, solo para el alquiler. */
+  rent: z
+    .object({
+      startDate: dateString,
+      durationMonths: z.number().int().min(1).max(120),
+      adjustEveryMonths: z.number().int().min(1).max(60),
+      indexName: z.string().trim().max(40).nullable(),
+      nextAdjustmentDate: dateString.nullable(),
+    })
+    .nullable(),
+});
+export type BillInput = z.input<typeof billInputSchema>;
+
+export const billPaymentSchema = z.object({
+  amountCents: cents,
+  date: dateString,
+  paymentMethodId: z.uuid("Elegí con qué pagaste"),
+});
+export type BillPaymentInput = z.input<typeof billPaymentSchema>;
+
+export const rentAdjustmentSchema = z.object({
+  newCents: cents,
+  effectiveDate: dateString,
+});
+export type RentAdjustmentInput = z.input<typeof rentAdjustmentSchema>;
+
+export const debtInputSchema = z
+  .object({
+    kind: z.enum(["loan", "personal"]),
+    counterparty: z.string().trim().min(1, "Poné a quién le debés").max(60),
+    totalCents: cents.nullable(),
+    /** Plan de cuotas: obligatorio en préstamos, opcional en deudas con personas. */
+    plan: z
+      .object({
+        installmentCents: cents,
+        installmentsCount: z.number().int().min(1).max(600),
+        /** La próxima cuota a pagar ("cuota actual"). */
+        nextNumber: z.number().int().min(1).max(600),
+        dueDay: day,
+      })
+      .refine((plan) => plan.nextNumber <= plan.installmentsCount, {
+        message: "La cuota actual no puede ser mayor al total de cuotas",
+      })
+      .nullable(),
+    notes: z.string().trim().max(200).nullable(),
+  })
+  .refine((debt) => debt.kind !== "loan" || debt.plan !== null, {
+    message: "Un préstamo necesita el plan de cuotas",
+  })
+  .refine((debt) => debt.kind !== "personal" || debt.totalCents !== null, {
+    message: "Poné el monto de la deuda",
+  });
+export type DebtInput = z.input<typeof debtInputSchema>;
+
+export const incomeSettingsSchema = z.object({
+  salaryCents: cents,
+  payDay: day,
+  /** null = 50% del sueldo. */
+  aguinaldoCents: cents.nullable(),
+});
+export type IncomeSettingsInput = z.input<typeof incomeSettingsSchema>;
+
+export const incomeConfirmSchema = z.object({
+  sourceId: z.uuid(),
+  amountCents: cents,
+  date: dateString,
+  paymentMethodId: z.uuid().nullable(),
+});
+export type IncomeConfirmInput = z.input<typeof incomeConfirmSchema>;
+
 export function firstError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Datos inválidos";
 }

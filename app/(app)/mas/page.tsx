@@ -4,7 +4,11 @@ import Link from "next/link";
 import {
   ChevronRight,
   CreditCard,
+  Banknote,
   Database,
+  HandCoins,
+  ListChecks,
+  Repeat,
   LogOut,
   Tags,
   Wallet,
@@ -21,11 +25,15 @@ type Item = { href: string; label: string; detail: string; icon: LucideIcon };
 
 const sections: Item[] = [
   { href: "/tarjetas", label: "Tarjetas", detail: "Resúmenes, cuotas y pagos", icon: CreditCard },
+  { href: "/fijos", label: "Gastos fijos", detail: "Alquiler, servicios y suscripciones", icon: Repeat },
+  { href: "/deudas", label: "Deudas", detail: "Préstamos y lo que le debés a alguien", icon: HandCoins },
 ];
 
 const links: Item[] = [
+  { href: "/ajustes/ingresos", label: "Ingresos", detail: "Sueldo, aguinaldo y cobros del mes", icon: Banknote },
   { href: "/ajustes/categorias", label: "Categorías", detail: "Crear, editar y archivar", icon: Tags },
   { href: "/ajustes/medios", label: "Medios de pago", detail: "Efectivo, cuentas y billeteras", icon: Wallet },
+  { href: "/onboarding", label: "Asistente de carga inicial", detail: "Repasar los primeros pasos", icon: ListChecks },
   { href: "/ajustes/datos", label: "Datos", detail: "Datos de ejemplo y borrar todo", icon: Database },
 ];
 
