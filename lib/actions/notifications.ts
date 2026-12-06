@@ -38,17 +38,26 @@ export async function deletePushSubscription(endpoint: string): Promise<ActionRe
   return { ok: true };
 }
 
+export type TestResult = ActionResult<{ sent: number }> & {
+  /** true = este dispositivo tiene que volver a suscribirse (el cliente lo hace solo). */
+  resubscribe?: boolean;
+};
+
 /** Manda una notificación de prueba a todos tus dispositivos suscriptos. */
-export async function sendTestNotification(): Promise<ActionResult<{ sent: number }>> {
+export async function sendTestNotification(): Promise<TestResult> {
   if (!pushConfigured()) {
     return { ok: false, error: "Faltan las claves VAPID en el servidor (variables de entorno)." };
   }
   const supabase = await createClient();
   const { data, error } = await supabase.from("push_subscriptions").select("endpoint, p256dh, auth");
   if (error) return { ok: false, error: "No se pudieron leer tus dispositivos." };
-  if (!data || data.length === 0) return { ok: false, error: "No hay ningún dispositivo suscripto." };
+  if (!data || data.length === 0) {
+    return { ok: false, error: "Este dispositivo no estaba registrado.", resubscribe: true };
+  }
 
   let sent = 0;
+  let gone = 0;
+  let failure: string | null = null;
   for (const subscription of data) {
     const result = await sendPush(subscription, {
       title: "Finanzas de yo",
@@ -56,9 +65,16 @@ export async function sendTestNotification(): Promise<ActionResult<{ sent: numbe
       url: "/",
       key: "test",
     });
-    if (result === "sent") sent += 1;
-    if (result === "gone") await supabase.from("push_subscriptions").delete().eq("endpoint", subscription.endpoint);
+    if (result.status === "sent") sent += 1;
+    if (result.status === "gone") {
+      gone += 1;
+      await supabase.from("push_subscriptions").delete().eq("endpoint", subscription.endpoint);
+    }
+    if (result.status === "failed") {
+      failure = `No se pudo enviar: ${result.reason}${result.code ? ` (código ${result.code})` : ""}.`;
+    }
   }
-  if (sent === 0) return { ok: false, error: "No se pudo enviar. Desactivá y volvé a activar las notificaciones." };
-  return { ok: true, sent };
+  if (sent > 0) return { ok: true, sent };
+  if (failure) return { ok: false, error: failure, resubscribe: true };
+  return { ok: false, error: "La suscripción de este dispositivo había vencido.", resubscribe: gone > 0 };
 }

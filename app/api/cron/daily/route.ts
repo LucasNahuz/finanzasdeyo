@@ -75,8 +75,8 @@ export async function GET(request: Request) {
         let delivered = false;
         for (const device of devices) {
           const result = await sendPush(device, notification);
-          if (result === "sent") delivered = true;
-          if (result === "gone") {
+          if (result.status === "sent") delivered = true;
+          if (result.status === "gone") {
             await supabase.from("push_subscriptions").delete().eq("endpoint", device.endpoint);
           }
         }

@@ -62,6 +62,35 @@ export function NotificationSettings() {
     };
   }, [vapidKey]);
 
+  /**
+   * Suscribe este dispositivo desde cero y lo guarda en el servidor. Siempre
+   * descarta la suscripción anterior: si quedó hecha con otra clave, no sirve.
+   */
+  async function subscribeFresh(): Promise<string | null> {
+    await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+    const registration = await navigator.serviceWorker.ready;
+    const previous = await registration.pushManager.getSubscription();
+    if (previous) {
+      await deletePushSubscription(previous.endpoint);
+      await previous.unsubscribe();
+    }
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(vapidKey ?? ""),
+    });
+    const json = subscription.toJSON();
+    const result = await savePushSubscription({
+      endpoint: subscription.endpoint,
+      keys: { p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" },
+      userAgent: navigator.userAgent.slice(0, 300),
+    });
+    if (!result.ok) {
+      await subscription.unsubscribe();
+      return result.error;
+    }
+    return null;
+  }
+
   function enable() {
     startTransition(async () => {
       try {
@@ -71,28 +100,16 @@ export function NotificationSettings() {
           setStatus(permission === "denied" ? "denied" : "off");
           return;
         }
-        await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
-        const registration = await navigator.serviceWorker.ready;
-        const subscription =
-          (await registration.pushManager.getSubscription()) ??
-          (await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(vapidKey ?? ""),
-          }));
-        const json = subscription.toJSON();
-        const result = await savePushSubscription({
-          endpoint: subscription.endpoint,
-          keys: { p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" },
-          userAgent: navigator.userAgent.slice(0, 300),
-        });
-        if (!result.ok) {
-          await subscription.unsubscribe();
-          toast.error(result.error);
+        const error = await subscribeFresh();
+        if (error) {
+          setStatus("off");
+          toast.error(error);
           return;
         }
         setStatus("on");
         toast.success("Notificaciones activadas");
       } catch {
+        setStatus("off");
         toast.error("No se pudieron activar las notificaciones en este dispositivo.");
       }
     });
@@ -117,9 +134,23 @@ export function NotificationSettings() {
 
   function test() {
     startTransition(async () => {
-      const result = await sendTestNotification();
-      if (result.ok) toast.success("Te mandé una notificación de prueba");
-      else toast.error(result.error);
+      try {
+        let result = await sendTestNotification();
+        // Si el servidor no tenía este dispositivo (o su suscripción no servía),
+        // lo vuelvo a suscribir y pruebo una vez más.
+        if (!result.ok && result.resubscribe) {
+          const error = await subscribeFresh();
+          if (error) {
+            toast.error(error);
+            return;
+          }
+          result = await sendTestNotification();
+        }
+        if (result.ok) toast.success("Te mandé una notificación de prueba");
+        else toast.error(result.error, { duration: 10000 });
+      } catch {
+        toast.error("No se pudo mandar la prueba. Revisá la conexión y probá de nuevo.");
+      }
     });
   }
 

@@ -39,14 +39,20 @@ function configure() {
 
 export type StoredSubscription = { endpoint: string; p256dh: string; auth: string };
 
-/** "gone" = la suscripción ya no existe (hay que borrarla). */
+export type PushResult =
+  | { status: "sent" }
+  /** La suscripción ya no existe en el servicio de push: hay que borrarla y volver a suscribir. */
+  | { status: "gone"; code: number | null }
+  /** Falló por otro motivo (claves VAPID que no coinciden, servicio caído, etc.). */
+  | { status: "failed"; code: number | null; reason: string };
+
 export async function sendPush(
   subscription: StoredSubscription,
   notification: Pick<AppNotification, "title" | "body" | "url"> & { key?: string },
-): Promise<"sent" | "gone" | "failed"> {
-  if (!isPushEndpoint(subscription.endpoint)) return "gone";
-  configure();
+): Promise<PushResult> {
+  if (!isPushEndpoint(subscription.endpoint)) return { status: "gone", code: null };
   try {
+    configure();
     await sendNotification(
       { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
       JSON.stringify({
@@ -57,9 +63,16 @@ export async function sendPush(
       }),
       { TTL: 60 * 60 * 12, urgency: "normal" },
     );
-    return "sent";
+    return { status: "sent" };
   } catch (error) {
-    const status = (error as { statusCode?: number }).statusCode;
-    return status === 404 || status === 410 ? "gone" : "failed";
+    const code = (error as { statusCode?: number }).statusCode ?? null;
+    if (code === 404 || code === 410) return { status: "gone", code };
+    const reason =
+      code === 401 || code === 403
+        ? "las claves VAPID del servidor no coinciden con las de este dispositivo"
+        : code === null
+          ? "las claves VAPID del servidor no son válidas o no se pudo conectar"
+          : "el servicio de notificaciones rechazó el envío";
+    return { status: "failed", code, reason };
   }
 }
