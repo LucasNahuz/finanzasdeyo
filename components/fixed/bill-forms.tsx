@@ -266,7 +266,7 @@ export function BillForm({
       {bill ? (
         <button
           type="button"
-          className="self-start text-sm font-medium text-muted-foreground underline underline-offset-4"
+          className="inline-flex min-h-11 items-center self-start text-sm font-medium text-muted-foreground underline underline-offset-4"
           onClick={async () => {
             const result = await setBillActive(bill.id, !bill.active);
             if (result.ok) toast(bill.active ? "Gasto fijo dado de baja" : "Gasto fijo reactivado");
@@ -332,7 +332,7 @@ export function SkipButton({ occurrenceId, skipped }: { occurrenceId: string; sk
     <button
       type="button"
       disabled={pending}
-      className="text-sm font-medium text-muted-foreground underline underline-offset-4"
+      className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground underline underline-offset-4"
       onClick={() =>
         startTransition(async () => {
           const result = await setOccurrenceSkipped(occurrenceId, !skipped);

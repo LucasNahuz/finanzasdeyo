@@ -80,7 +80,7 @@ export function BudgetForm({
       {budget && budget.monthlyCents > 0 ? (
         <button
           type="button"
-          className="self-start text-sm font-medium text-muted-foreground underline underline-offset-4"
+          className="inline-flex min-h-11 items-center self-start text-sm font-medium text-muted-foreground underline underline-offset-4"
           onClick={async () => {
             const result = await deleteBudget(budget.categoryId);
             if (result.ok) toast("Presupuesto quitado");
@@ -275,7 +275,7 @@ export function ArchiveGoalButton({ goalId, archived }: { goalId: string; archiv
     <button
       type="button"
       disabled={pending}
-      className="text-sm font-medium text-muted-foreground underline underline-offset-4"
+      className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground underline underline-offset-4"
       onClick={() =>
         startTransition(async () => {
           const result = await setGoalArchived(goalId, !archived);

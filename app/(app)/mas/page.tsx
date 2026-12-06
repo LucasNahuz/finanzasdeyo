@@ -40,7 +40,7 @@ const links: Item[] = [
   { href: "/ajustes/medios", label: "Medios de pago", detail: "Efectivo, cuentas y billeteras", icon: Wallet },
   { href: "/ajustes/notificaciones", label: "Notificaciones", detail: "Avisos de vencimientos en este dispositivo", icon: Bell },
   { href: "/onboarding", label: "Asistente de carga inicial", detail: "Repasar los primeros pasos", icon: ListChecks },
-  { href: "/ajustes/datos", label: "Datos", detail: "Datos de ejemplo y borrar todo", icon: Database },
+  { href: "/ajustes/datos", label: "Datos", detail: "Exportar, backup y borrar todo", icon: Database },
 ];
 
 export default function MasPage() {

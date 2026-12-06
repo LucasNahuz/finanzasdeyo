@@ -195,7 +195,7 @@ export function CloseDebtButton({ debtId, closed }: { debtId: string; closed: bo
     <button
       type="button"
       disabled={pending}
-      className="text-sm font-medium text-muted-foreground underline underline-offset-4"
+      className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground underline underline-offset-4"
       onClick={() =>
         startTransition(async () => {
           const result = await setDebtClosed(debtId, !closed);

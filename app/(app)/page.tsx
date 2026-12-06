@@ -140,7 +140,7 @@ async function Dashboard() {
           <h2 className="text-sm font-medium text-muted-foreground">Próximos vencimientos (7 días)</h2>
           <Link
             href="/calendario"
-            className="flex items-center gap-1 text-sm font-medium underline underline-offset-4"
+            className="-my-2 flex min-h-11 items-center gap-1 text-sm font-medium underline underline-offset-4"
           >
             <CalendarDays className="size-4" aria-hidden />
             Calendario
@@ -198,7 +198,10 @@ async function Dashboard() {
       <section>
         <div className="mb-2 flex items-center justify-between px-1">
           <h2 className="text-sm font-medium text-muted-foreground">Presupuestos más cerca del límite</h2>
-          <Link href="/presupuestos" className="text-sm font-medium underline underline-offset-4">
+          <Link
+            href="/presupuestos"
+            className="-my-2 flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+          >
             Ver todos
           </Link>
         </div>

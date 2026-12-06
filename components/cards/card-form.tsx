@@ -199,7 +199,7 @@ export function CardForm({
       {card ? (
         <button
           type="button"
-          className="self-start text-sm font-medium text-muted-foreground underline underline-offset-4"
+          className="inline-flex min-h-11 items-center self-start text-sm font-medium text-muted-foreground underline underline-offset-4"
           onClick={async () => {
             await setPaymentMethodArchived(card.paymentMethodId, !card.archived);
             router.push("/tarjetas");

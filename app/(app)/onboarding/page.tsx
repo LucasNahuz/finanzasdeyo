@@ -69,7 +69,7 @@ async function Wizard({ searchParams }: Pick<PageProps<"/onboarding">, "searchPa
             Paso {step} de {STEPS.length}
           </p>
           <form action={completeOnboarding}>
-            <button type="submit" className="h-9 text-sm font-medium text-muted-foreground underline underline-offset-4">
+            <button type="submit" className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground underline underline-offset-4">
               Saltar todo
             </button>
           </form>
@@ -208,7 +208,7 @@ async function StepBody({ step }: { step: number }) {
               <span className="font-medium">{card.name}</span>
               <Link
                 href={`/tarjetas/${card.id}`}
-                className="text-sm font-medium text-muted-foreground underline underline-offset-4"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground underline underline-offset-4"
               >
                 Ver lo cargado
               </Link>

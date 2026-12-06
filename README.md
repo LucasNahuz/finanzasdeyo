@@ -72,3 +72,12 @@ Variables de entorno (en Vercel → Settings → Environment Variables, y en `.e
 - El cron lee con la clave secreta (sin RLS), así que `lib/supabase/admin.ts` filtra cada consulta por `user_id`.
 - El service worker (`public/sw.js`) solo maneja notificaciones; no hay modo offline.
 - Para probar el cron a mano: `curl -H "Authorization: Bearer $CRON_SECRET" https://TU-APP.vercel.app/api/cron/daily`.
+
+## Exportar y respaldar
+
+En **Más → Datos**:
+
+- **Exportar movimientos (CSV)**: todos los movimientos, con `;` como separador y coma decimal (se abre directo en Excel en español o en Google Sheets).
+- **Backup completo (JSON)**: todas tus tablas tal como están en la base (montos en centavos). No incluye las suscripciones de notificaciones. El plan gratis de Supabase no hace copias automáticas, así que conviene bajarlo cada tanto.
+
+Las dos descargas piden sesión y pasan por RLS, igual que el resto de la app.

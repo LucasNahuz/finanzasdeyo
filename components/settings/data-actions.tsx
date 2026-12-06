@@ -1,22 +1,50 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Sparkles, Trash2 } from "lucide-react";
+import { Download, FileJson, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { loadSampleData, resetAllData } from "@/lib/actions/data";
+import { cn } from "@/lib/utils";
 
 export function DataActions() {
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-2">
+        <h2 className="font-medium">Exportar y respaldar</h2>
+        <p className="text-sm text-muted-foreground">
+          El CSV trae todos tus movimientos y se abre con Excel o Google Sheets. El backup en JSON
+          es una copia completa de tus datos: guardalo cada tanto en un lugar seguro, porque el
+          plan gratis de Supabase no hace copias automáticas.
+        </p>
+        {/* Enlaces comunes (no <Link>): son descargas, no navegación. */}
+        <a
+          href="/api/export/csv"
+          download
+          className={cn(buttonVariants({ variant: "outline" }), "h-12 text-base")}
+        >
+          <Download aria-hidden />
+          Exportar movimientos (CSV)
+        </a>
+        <a
+          href="/api/export/json"
+          download
+          className={cn(buttonVariants({ variant: "outline" }), "h-12 text-base")}
+        >
+          <FileJson aria-hidden />
+          Descargar backup completo (JSON)
+        </a>
+      </section>
+
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Datos de ejemplo</h2>
         <p className="text-sm text-muted-foreground">
-          Carga unas semanas de gastos e ingresos inventados, una tarjeta propia y la de papá con
-          compras en cuotas. Solo funciona si todavía no cargaste movimientos.
+          Carga unas semanas de gastos e ingresos inventados, dos tarjetas con cuotas, gastos
+          fijos, un préstamo, presupuestos y una meta. Solo funciona si todavía no cargaste
+          movimientos.
         </p>
         <Button
           variant="outline"
@@ -38,8 +66,9 @@ export function DataActions() {
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Borrar todo</h2>
         <p className="text-sm text-muted-foreground">
-          Borra todos tus movimientos, categorías, medios de pago y configuración, y deja la app
-          como recién instalada. Tu cuenta no se borra. No se puede deshacer.
+          Borra todos tus movimientos, tarjetas, fijos, deudas, presupuestos, metas y
+          configuración, y deja la app como recién instalada. Tu cuenta no se borra. No se puede
+          deshacer: descargá un backup antes.
         </p>
         {confirming ? (
           <div className="flex gap-2">
