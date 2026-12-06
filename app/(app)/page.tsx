@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 export default function HomePage() {
   return (
     <>
-      <Suspense fallback={<PageHeader title="Inicio" />}>
+      <Suspense fallback={<PageHeader title="Inicio" brand="logo" />}>
         <Header />
       </Suspense>
       <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-muted" aria-busy="true" />}>
@@ -41,7 +41,7 @@ async function Header() {
   await requireUser();
   // Primera vez: te llevo al asistente de carga inicial (se puede saltear).
   if (!(await getAppData()).onboardingCompleted) redirect("/onboarding");
-  return <PageHeader title="Inicio" subtitle={formatLongDate(todayInBuenosAires())} />;
+  return <PageHeader title="Inicio" brand="logo" subtitle={formatLongDate(todayInBuenosAires())} />;
 }
 
 async function Dashboard() {

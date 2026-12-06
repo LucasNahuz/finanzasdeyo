@@ -7,12 +7,14 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Finanzas de yo", template: "%s · Finanzas de yo" },
+  title: { default: "finanzasDeYo", template: "%s · finanzasDeYo" },
   description: "Mis finanzas personales: gastos, tarjetas y planificación del mes.",
-  applicationName: "Finanzas de yo",
-  appleWebApp: { capable: true, title: "Finanzas", statusBarStyle: "black-translucent" },
+  applicationName: "finanzasDeYo",
+  appleWebApp: { capable: true, title: "finanzasDeYo", statusBarStyle: "black-translucent" },
   icons: {
     icon: [
+      { url: "/brand/icon.svg", type: "image/svg+xml" },
+      { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
@@ -26,7 +28,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: dark)", color: "#1f0b3d" },
   ],
 };
 

@@ -60,7 +60,7 @@ export async function sendTestNotification(): Promise<TestResult> {
   let failure: string | null = null;
   for (const subscription of data) {
     const result = await sendPush(subscription, {
-      title: "Finanzas de yo",
+      title: "finanzasDeYo",
       body: "¡Las notificaciones funcionan! Así te voy a avisar de los vencimientos.",
       url: "/",
       key: "test",

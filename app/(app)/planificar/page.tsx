@@ -305,7 +305,7 @@ function Horizon({ horizon, selected }: { horizon: MonthPlan[]; selected: string
                   {formatMoneyShort(plan.committedCents)}
                 </span>
                 <span
-                  className={cn("w-full rounded-t-md", active ? "bg-primary" : "bg-primary/35")}
+                  className={cn("w-full rounded-t-md", active ? "bg-highlight ring-1 ring-inset ring-highlight-foreground/60 dark:ring-0" : "bg-primary/35")}
                   style={{ height: `${height * 0.7}%` }}
                 />
                 <span className={cn("text-xs capitalize", active ? "font-semibold" : "text-muted-foreground")}>

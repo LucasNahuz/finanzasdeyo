@@ -1,4 +1,4 @@
-# Finanzas de yo
+# finanzasDeYo
 
 App web personal de finanzas (Next.js + Supabase). UI en español rioplatense, mobile-first.
 

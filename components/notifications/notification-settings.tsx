@@ -218,7 +218,7 @@ export function NotificationSettings() {
         </h2>
         <p className="text-sm text-muted-foreground">
           Las bloqueaste para esta app. Para volver a permitirlas, entrá a los ajustes del
-          navegador o del sistema (Notificaciones → Finanzas de yo), habilitalas y recargá esta
+          navegador o del sistema (Notificaciones → finanzasDeYo), habilitalas y recargá esta
           pantalla.
         </p>
       </section>
