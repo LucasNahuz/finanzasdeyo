@@ -79,7 +79,7 @@ function findSource(lines: string[], text: string): Receipt["source"] {
   return null;
 }
 
-/** Saca restos de íconos mal leídos ("EG Constanza…") y ordena mayúsculas. */
+/** Saca restos de íconos mal leídos ("EG María…") y ordena mayúsculas. */
 function cleanName(raw: string): string | null {
   let name = raw.replace(/\s+/g, " ").trim();
   // El ícono de al lado del nombre suele leerse como una "palabra" corta: "EG", "G", "E)", "<".
