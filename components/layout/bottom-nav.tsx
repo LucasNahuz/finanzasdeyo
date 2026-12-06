@@ -73,7 +73,7 @@ function NavBar({ pathname }: { pathname: string }) {
           <button
             type="button"
             aria-label="Cargar un gasto"
-            onClick={openNew}
+            onClick={() => openNew()}
             className="-mt-6 flex size-14 items-center justify-center rounded-full bg-highlight text-highlight-foreground shadow-lg ring-1 ring-highlight-foreground/15 transition-transform active:scale-95"
           >
             <Plus className="size-7" aria-hidden />

@@ -45,8 +45,9 @@ function withCookies(target: NextResponse, source: NextResponse) {
 }
 
 export const config = {
-  // Todo menos estáticos, íconos, manifest, service worker y la API del cron.
+  // Todo menos estáticos, íconos, manifest, service worker, la API del cron y las
+  // librerías del lector de comprobantes (/ocr: archivos públicos, sin datos).
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|api/cron|.*\\.(?:png|svg|ico|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|api/cron|ocr/|.*\\.(?:png|svg|ico|webp)$).*)",
   ],
 };

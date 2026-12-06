@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# archivos del lector de comprobantes (se copian desde node_modules, ver scripts/copy-ocr.mjs)
+/public/ocr

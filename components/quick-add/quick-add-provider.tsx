@@ -6,8 +6,17 @@ import type { AppData } from "@/lib/queries/app-data";
 import type { Movement } from "@/lib/types";
 import { QuickAddForm } from "./quick-add-form";
 
+/** Datos para abrir la carga rápida ya completada (por ejemplo, leídos de un comprobante). */
+export type QuickAddPrefill = {
+  amountCents?: number | null;
+  date?: string | null;
+  description?: string | null;
+  /** Nombre de la app o banco: si coincide con un medio de pago, queda elegido. */
+  methodHint?: string | null;
+};
+
 type QuickAddContextValue = {
-  openNew: () => void;
+  openNew: (prefill?: QuickAddPrefill) => void;
   openEdit: (movement: Movement) => void;
 };
 
@@ -19,7 +28,12 @@ export function useQuickAdd() {
   return value;
 }
 
-type SheetState = { open: boolean; editing: Movement | null; session: number };
+type SheetState = {
+  open: boolean;
+  editing: Movement | null;
+  prefill: QuickAddPrefill | null;
+  session: number;
+};
 
 export function QuickAddProvider({
   dataPromise,
@@ -28,15 +42,21 @@ export function QuickAddProvider({
   dataPromise: Promise<AppData>;
   children: React.ReactNode;
 }) {
-  const [state, setState] = useState<SheetState>({ open: false, editing: null, session: 0 });
+  const [state, setState] = useState<SheetState>({
+    open: false,
+    editing: null,
+    prefill: null,
+    session: 0,
+  });
 
   const openNew = useCallback(
-    () => setState((s) => ({ open: true, editing: null, session: s.session + 1 })),
+    (prefill?: QuickAddPrefill) =>
+      setState((s) => ({ open: true, editing: null, prefill: prefill ?? null, session: s.session + 1 })),
     [],
   );
   const openEdit = useCallback(
     (movement: Movement) =>
-      setState((s) => ({ open: true, editing: movement, session: s.session + 1 })),
+      setState((s) => ({ open: true, editing: movement, prefill: null, session: s.session + 1 })),
     [],
   );
   const close = useCallback(() => setState((s) => ({ ...s, open: false })), []);
@@ -62,6 +82,7 @@ export function QuickAddProvider({
               key={state.session}
               dataPromise={dataPromise}
               editing={state.editing}
+              prefill={state.prefill}
               onClose={close}
             />
           </Suspense>

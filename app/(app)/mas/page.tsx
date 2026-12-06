@@ -12,6 +12,7 @@ import {
   ListChecks,
   PiggyBank,
   Repeat,
+  ScanLine,
   LogOut,
   Tags,
   Wallet,
@@ -30,6 +31,7 @@ const sections: Item[] = [
   { href: "/tarjetas", label: "Tarjetas", detail: "Resúmenes, cuotas y pagos", icon: CreditCard },
   { href: "/fijos", label: "Gastos fijos", detail: "Alquiler, servicios y suscripciones", icon: Repeat },
   { href: "/presupuestos", label: "Presupuestos y metas", detail: "Topes por categoría y ahorro", icon: PiggyBank },
+  { href: "/compartir", label: "Cargar desde comprobante", detail: "Leer una transferencia y cargarla como gasto", icon: ScanLine },
   { href: "/calendario", label: "Calendario", detail: "Vencimientos y cobros del mes", icon: CalendarDays },
   { href: "/deudas", label: "Deudas", detail: "Préstamos y lo que le debés a alguien", icon: HandCoins },
 ];

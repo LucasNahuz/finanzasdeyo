@@ -1,3 +1,4 @@
+import { RegisterServiceWorker } from "@/components/register-service-worker";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { QuickAddProvider } from "@/components/quick-add/quick-add-provider";
 import { getAppData } from "@/lib/queries/app-data";
@@ -23,6 +24,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <BottomNav />
+      <RegisterServiceWorker />
     </QuickAddProvider>
   );
 }

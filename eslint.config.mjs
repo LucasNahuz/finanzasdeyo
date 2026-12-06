@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Librerías de terceros copiadas por scripts/copy-ocr.mjs:
+    "public/ocr/**",
   ]),
 ]);
 

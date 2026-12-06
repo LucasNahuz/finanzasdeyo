@@ -23,6 +23,7 @@ import { frequentExpenses, rankByUse, suggestDescriptions } from "@/lib/domain/q
 import { resolveStatement } from "@/lib/domain/statements";
 import type { AppData } from "@/lib/queries/app-data";
 import type { Movement } from "@/lib/types";
+import type { QuickAddPrefill } from "./quick-add-provider";
 import { cn } from "@/lib/utils";
 import type { TransactionInput } from "@/lib/validation/schemas";
 
@@ -45,10 +46,12 @@ const shortDate = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "sho
 export function QuickAddForm({
   dataPromise,
   editing,
+  prefill,
   onClose,
 }: {
   dataPromise: Promise<AppData>;
   editing: Movement | null;
+  prefill?: QuickAddPrefill | null;
   onClose: () => void;
 }) {
   const data = use(dataPromise);
@@ -68,15 +71,21 @@ export function QuickAddForm({
       ),
     [data.paymentMethods, editing, kind],
   );
-  const [raw, setRaw] = useState(editing ? centsToInput(editing.amountCents) : "");
+  const [raw, setRaw] = useState(
+    editing ? centsToInput(editing.amountCents) : prefill?.amountCents ? centsToInput(prefill.amountCents) : "",
+  );
   const [categoryId, setCategoryId] = useState<string | null>(editing?.categoryId ?? null);
   const [methodId, setMethodId] = useState<string | null>(() => {
     if (editing) return editing.paymentMethodId;
+    // Si el comprobante vino de una app que coincide con un medio de pago, ese queda elegido.
+    const hint = prefill?.methodHint?.toLowerCase().replace(/^banco /, "");
+    const hinted = hint ? activeMethods.find((m) => m.name.toLowerCase().includes(hint)) : null;
+    if (hinted) return hinted.id;
     const last = activeMethods.find((m) => m.id === data.lastPaymentMethodId);
     return (last ?? activeMethods[0])?.id ?? null;
   });
-  const [date, setDate] = useState(editing?.date ?? today);
-  const [description, setDescription] = useState(editing?.description ?? "");
+  const [date, setDate] = useState(editing?.date ?? prefill?.date ?? today);
+  const [description, setDescription] = useState(editing?.description ?? prefill?.description ?? "");
   const [descriptionFocused, setDescriptionFocused] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [installmentCount, setInstallmentCount] = useState(editing?.installmentsCount ?? 1);
