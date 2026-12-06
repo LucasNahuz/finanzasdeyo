@@ -5,6 +5,7 @@ import {
   ChevronRight,
   CreditCard,
   Banknote,
+  Bell,
   CalendarDays,
   Database,
   HandCoins,
@@ -37,6 +38,7 @@ const links: Item[] = [
   { href: "/ajustes/ingresos", label: "Ingresos", detail: "Sueldo, aguinaldo y cobros del mes", icon: Banknote },
   { href: "/ajustes/categorias", label: "Categorías", detail: "Crear, editar y archivar", icon: Tags },
   { href: "/ajustes/medios", label: "Medios de pago", detail: "Efectivo, cuentas y billeteras", icon: Wallet },
+  { href: "/ajustes/notificaciones", label: "Notificaciones", detail: "Avisos de vencimientos en este dispositivo", icon: Bell },
   { href: "/onboarding", label: "Asistente de carga inicial", detail: "Repasar los primeros pasos", icon: ListChecks },
   { href: "/ajustes/datos", label: "Datos", detail: "Datos de ejemplo y borrar todo", icon: Database },
 ];

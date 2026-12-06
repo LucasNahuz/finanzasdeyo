@@ -794,6 +794,7 @@ export type Database = {
           installments_cents: number | null
           paid_cents: number | null
           statement_id: string | null
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -802,6 +803,7 @@ export type Database = {
           installments_cents?: never
           paid_cents?: never
           statement_id?: string | null
+          user_id?: string | null
         }
         Update: {
           card_id?: string | null
@@ -809,6 +811,7 @@ export type Database = {
           installments_cents?: never
           paid_cents?: never
           statement_id?: string | null
+          user_id?: string | null
         }
         Relationships: [
           {

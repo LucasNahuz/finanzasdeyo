@@ -9,6 +9,15 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: { default: "Finanzas de yo", template: "%s · Finanzas de yo" },
   description: "Mis finanzas personales: gastos, tarjetas y planificación del mes.",
+  applicationName: "Finanzas de yo",
+  appleWebApp: { capable: true, title: "Finanzas", statusBarStyle: "black-translucent" },
+  icons: {
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {

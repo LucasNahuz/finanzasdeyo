@@ -52,3 +52,23 @@ Después de cambiar el esquema, regenerá los tipos con
 - `lib/actions` Server Actions
 - `proxy.ts` refresco de sesión y redirección al login
 - `supabase/migrations` migraciones SQL versionadas
+
+## Notificaciones y cron diario
+
+La app es una PWA instalable y manda avisos por Web Push una vez por día.
+
+Variables de entorno (en Vercel → Settings → Environment Variables, y en `.env.local` si probás local):
+
+| Variable | Para qué |
+| --- | --- |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Clave pública VAPID (la usa el navegador para suscribirse). |
+| `VAPID_PRIVATE_KEY` | Clave privada VAPID. Solo servidor. |
+| `VAPID_SUBJECT` | Contacto que exige Web Push, por ejemplo `mailto:vos@ejemplo.com`. |
+| `CRON_SECRET` | Secreto del cron: Vercel lo manda solo en `Authorization: Bearer …`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta de Supabase. Solo servidor: la usa el cron, que corre sin sesión. |
+
+- Las claves VAPID se generan con `npx web-push generate-vapid-keys`.
+- El cron está en `vercel.json`: llama a `/api/cron/daily` a las 12:00 UTC (9:00 en Argentina).
+- El cron lee con la clave secreta (sin RLS), así que `lib/supabase/admin.ts` filtra cada consulta por `user_id`.
+- El service worker (`public/sw.js`) solo maneja notificaciones; no hay modo offline.
+- Para probar el cron a mano: `curl -H "Authorization: Bearer $CRON_SECRET" https://TU-APP.vercel.app/api/cron/daily`.
