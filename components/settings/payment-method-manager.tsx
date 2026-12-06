@@ -98,8 +98,8 @@ export function PaymentMethodManager({ methods }: { methods: PaymentMethod[] }) 
         Agregar medio de pago
       </Button>
       <p className="text-sm text-muted-foreground">
-        Las tarjetas de crédito se van a agregar desde la pantalla Tarjetas, con sus días de cierre
-        y vencimiento.
+        Las tarjetas de crédito se agregan desde Más → Tarjetas, con sus días de cierre y
+        vencimiento.
       </p>
 
       <Drawer open={open} onOpenChange={setOpen}>

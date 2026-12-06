@@ -1,8 +1,16 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { todayInBuenosAires } from "@/lib/domain/dates";
-import { buildSampleMovements } from "@/lib/domain/sample-data";
+import { addDaysISO, todayInBuenosAires } from "@/lib/domain/dates";
+import { planOngoing, planPurchase, splitAmount } from "@/lib/domain/installments";
+import {
+  buildSampleMovements,
+  SAMPLE_CARD_PURCHASES,
+  SAMPLE_CARDS,
+  SAMPLE_ONGOING,
+} from "@/lib/domain/sample-data";
+import { saveCardPurchase } from "@/lib/server/card-purchases";
+import { loadCards } from "@/lib/server/cards";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
@@ -46,7 +54,8 @@ export async function loadSampleData(): Promise<ActionResult<{ count: number }>>
   const { data: categories } = await supabase.from("categories").select("id, name");
   const categoryIds = new Map((categories ?? []).map((c) => [c.name, c.id]));
 
-  const rows = buildSampleMovements(todayInBuenosAires())
+  const today = todayInBuenosAires();
+  const rows = buildSampleMovements(today)
     .filter((m) => categoryIds.has(m.category))
     .map((m) => ({
       kind: m.kind,
@@ -60,8 +69,52 @@ export async function loadSampleData(): Promise<ActionResult<{ count: number }>>
   const { error } = await supabase.from("transactions").insert(rows);
   if (error) return { ok: false, error: "No se pudieron cargar los datos de ejemplo." };
 
+  // Tarjetas: una propia y la de papá, con compras en cuotas y cuotas en curso.
+  try {
+    for (const card of SAMPLE_CARDS) {
+      const { error: cardError } = await supabase.rpc("create_credit_card", {
+        p_name: card.name,
+        p_holder_type: card.holderType,
+        p_holder_name: card.holderName as string,
+        p_closing_day: card.closingDay,
+        p_due_day: card.dueDay,
+        p_agreed_payment_day: card.agreedPaymentDay as number,
+        p_limit_cents: card.limitCents as number,
+        p_color: card.color,
+      });
+      if (cardError) throw new Error(cardError.message);
+    }
+    const cards = new Map((await loadCards(supabase)).map((card) => [card.name, card]));
+
+    for (const purchase of SAMPLE_CARD_PURCHASES) {
+      const card = cards.get(purchase.card);
+      if (!card) continue;
+      const date = addDaysISO(today, -purchase.daysAgo);
+      const plan = planPurchase(card, card.statements, date, splitAmount(purchase.totalCents, purchase.count));
+      await saveCardPurchase(supabase, card, plan, {
+        date,
+        categoryId: categoryIds.get(purchase.category) ?? null,
+        description: purchase.description,
+      });
+    }
+    for (const ongoing of SAMPLE_ONGOING) {
+      const card = cards.get(ongoing.card);
+      if (!card) continue;
+      await saveCardPurchase(supabase, card, planOngoing(card, card.statements, today, ongoing), {
+        date: today,
+        categoryId: categoryIds.get(ongoing.category) ?? null,
+        description: ongoing.description,
+      });
+    }
+  } catch {
+    return { ok: false, error: "Se cargaron los movimientos, pero fallaron las tarjetas de ejemplo." };
+  }
+
   refresh();
-  return { ok: true, count: rows.length };
+  return {
+    ok: true,
+    count: rows.length + SAMPLE_CARD_PURCHASES.length + SAMPLE_ONGOING.length,
+  };
 }
 
 /** Borra todos los datos del usuario (la cuenta queda). Vuelve a crear las categorías precargadas. */

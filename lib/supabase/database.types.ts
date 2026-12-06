@@ -333,6 +333,12 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "installments_statement_id_fkey"
+            columns: ["statement_id"]
+            referencedRelation: "statement_totals"
+            referencedColumns: ["statement_id"]
+          },
+          {
             foreignKeyName: "installments_transaction_id_fkey"
             columns: ["transaction_id"]
             referencedRelation: "transactions"
@@ -629,6 +635,12 @@ export type Database = {
             referencedRelation: "card_statements"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "statement_charges_statement_id_fkey"
+            columns: ["statement_id"]
+            referencedRelation: "statement_totals"
+            referencedColumns: ["statement_id"]
+          },
         ]
       }
       transactions: {
@@ -733,6 +745,12 @@ export type Database = {
             referencedRelation: "card_statements"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "transactions_statement_id_fkey"
+            columns: ["statement_id"]
+            referencedRelation: "statement_totals"
+            referencedColumns: ["statement_id"]
+          },
         ]
       }
       user_settings: {
@@ -769,11 +787,78 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      statement_totals: {
+        Row: {
+          card_id: string | null
+          charges_cents: number | null
+          installments_cents: number | null
+          paid_cents: number | null
+          statement_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          card_id?: string | null
+          charges_cents?: never
+          installments_cents?: never
+          paid_cents?: never
+          statement_id?: string | null
+        }
+        Update: {
+          card_id?: string | null
+          charges_cents?: never
+          installments_cents?: never
+          paid_cents?: never
+          statement_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_statements_card_id_fkey"
+            columns: ["card_id"]
+            referencedRelation: "credit_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       bootstrap_user: { Args: Record<PropertyKey, never>; Returns: undefined }
+      create_credit_card: {
+        Args: {
+          p_agreed_payment_day: number
+          p_closing_day: number
+          p_color: string
+          p_due_day: number
+          p_holder_name: string
+          p_holder_type: string
+          p_limit_cents: number
+          p_name: string
+        }
+        Returns: string
+      }
       reset_user_data: { Args: Record<PropertyKey, never>; Returns: undefined }
+      save_card_purchase: {
+        Args: {
+          p_amount_cents: number
+          p_bill_occurrence_id: string
+          p_category_id: string
+          p_date: string
+          p_description: string
+          p_first_installment_number: number
+          p_installments: Json
+          p_payment_method_id: string
+          p_replace_id: string
+        }
+        Returns: string
+      }
+      update_statement_dates: {
+        Args: {
+          p_closing_date: string
+          p_due_date: string
+          p_moves: Json
+          p_statement_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

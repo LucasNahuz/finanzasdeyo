@@ -84,3 +84,9 @@ export function formatDayLabel(date: ISODate, today: ISODate): string {
     locale: es,
   });
 }
+
+/** "5 ene" (o "5 ene 2028" si no es del año de referencia). */
+export function formatShortDate(date: ISODate, referenceYear?: string): string {
+  const sameYear = referenceYear === undefined || date.slice(0, 4) === referenceYear;
+  return format(parseISODate(date), sameYear ? "d MMM" : "d MMM yyyy", { locale: es });
+}

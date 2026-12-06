@@ -26,9 +26,16 @@ export function MovementRow({
   methodName: string | undefined;
 }) {
   const { openEdit } = useQuickAdd();
-  const editable = movement.kind === "expense" || movement.kind === "income";
+  const editable =
+    (movement.kind === "expense" || movement.kind === "income") &&
+    (movement.firstInstallmentNumber ?? 1) <= 1;
+  const cuotas = movement.installmentsCount ?? 1;
   const title = movement.description ?? category?.name ?? KIND_LABELS[movement.kind];
-  const subtitle = [movement.description ? category?.name : null, methodName]
+  const subtitle = [
+    movement.description ? category?.name : null,
+    methodName,
+    cuotas > 1 ? `${cuotas} cuotas` : null,
+  ]
     .filter(Boolean)
     .join(" · ");
   const isIncome = movement.kind === "income" || movement.kind === "savings_withdrawal";

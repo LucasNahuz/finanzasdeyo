@@ -1,19 +1,34 @@
 import "server-only";
 import { cache } from "react";
 import type { RecentEntry } from "@/lib/domain/quick-add";
+import { loadCards } from "@/lib/server/cards";
 import { createClient } from "@/lib/supabase/server";
-import type { Category, CategoryKind, PaymentMethod, PaymentMethodType } from "@/lib/types";
+import type {
+  CardInfo,
+  Category,
+  CategoryKind,
+  PaymentMethod,
+  PaymentMethodType,
+} from "@/lib/types";
 
 export type AppData = {
   /** Todas, incluidas las archivadas (hacen falta para mostrar movimientos viejos). */
   categories: Category[];
   paymentMethods: PaymentMethod[];
+  /** Tarjetas de crédito, con sus resúmenes (para calcular cuándo vence una compra). */
+  cards: CardInfo[];
   lastPaymentMethodId: string | null;
   /** Últimos gastos e ingresos, del más nuevo al más viejo. */
   recent: RecentEntry[];
 };
 
-const EMPTY: AppData = { categories: [], paymentMethods: [], lastPaymentMethodId: null, recent: [] };
+const EMPTY: AppData = {
+  categories: [],
+  paymentMethods: [],
+  cards: [],
+  lastPaymentMethodId: null,
+  recent: [],
+};
 
 /**
  * Datos base que usa casi toda la app (carga rápida, listas, filtros).
@@ -36,7 +51,7 @@ export const getAppData = cache(async (): Promise<AppData> => {
     settings = { last_payment_method_id: null };
   }
 
-  const [categories, paymentMethods, recent] = await Promise.all([
+  const [categories, paymentMethods, recent, cards] = await Promise.all([
     supabase
       .from("categories")
       .select("id, name, icon, color, kind, archived_at")
@@ -50,6 +65,7 @@ export const getAppData = cache(async (): Promise<AppData> => {
       .order("date", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(300),
+    loadCards(supabase),
   ]);
 
   const failed = categories.error ?? paymentMethods.error ?? recent.error;
@@ -70,6 +86,7 @@ export const getAppData = cache(async (): Promise<AppData> => {
       type: m.type as PaymentMethodType,
       archived: m.archived_at !== null,
     })),
+    cards,
     lastPaymentMethodId: settings.last_payment_method_id,
     recent: (recent.data ?? []).map((t) => ({
       kind: t.kind as "expense" | "income",

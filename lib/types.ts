@@ -36,6 +36,28 @@ export type Movement = {
   description: string | null;
   categoryId: string | null;
   paymentMethodId: string | null;
+  /** Compras con tarjeta: total de cuotas del plan. */
+  installmentsCount: number | null;
+  /** Mayor a 1 en "cuotas en curso" cargadas a mitad de camino. */
+  firstInstallmentNumber: number | null;
+  /** Pagos de resumen: a qué resumen corresponde. */
+  statementId: string | null;
+};
+
+export type CardInfo = {
+  id: string;
+  paymentMethodId: string;
+  name: string;
+  holderType: "own" | "third_party";
+  holderName: string | null;
+  closingDay: number;
+  dueDay: number;
+  agreedPaymentDay: number | null;
+  limitCents: number | null;
+  color: string;
+  archived: boolean;
+  /** Resúmenes ya creados (pueden tener fechas editadas a mano). */
+  statements: Array<{ id: string; period: string; closingDate: string; dueDate: string; datesEdited: boolean }>;
 };
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };

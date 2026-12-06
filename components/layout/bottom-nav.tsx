@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarRange, House, List, Menu, Plus, type LucideIcon } from "lucide-react";
@@ -17,12 +18,27 @@ const right: Item[] = [
   { href: "/mas", label: "Más", icon: Menu },
 ];
 
+/**
+ * En rutas dinámicas (ej. /tarjetas/[id]) el pathname se conoce recién en el request,
+ * así que va detrás de Suspense: mientras tanto se muestra la barra sin pestaña activa.
+ */
 export function BottomNav() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<NavBar pathname="" />}>
+      <NavBarWithPathname />
+    </Suspense>
+  );
+}
+
+function NavBarWithPathname() {
+  return <NavBar pathname={usePathname()} />;
+}
+
+function NavBar({ pathname }: { pathname: string }) {
   const { openNew } = useQuickAdd();
 
   const renderItem = ({ href, label, icon: Icon }: Item) => {
-    const active = href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/mas" && pathname.startsWith("/ajustes"));
+    const active = href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/mas" && /^\/(ajustes|tarjetas)/.test(pathname));
     return (
       <li key={href} className="flex-1">
         <Link

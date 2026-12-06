@@ -10,7 +10,7 @@ import {
   deleteTransaction,
   updateTransaction,
 } from "@/lib/actions/transactions";
-import { addDaysISO, parseISODate, todayInBuenosAires } from "@/lib/domain/dates";
+import { addDaysISO, formatShortDate, parseISODate, todayInBuenosAires } from "@/lib/domain/dates";
 import {
   applyAmountKey,
   centsToInput,
@@ -18,13 +18,17 @@ import {
   formatMoneyCompact,
   parseAmount,
 } from "@/lib/domain/money";
+import { installmentAmounts, planPurchase } from "@/lib/domain/installments";
 import { frequentExpenses, rankByUse, suggestDescriptions } from "@/lib/domain/quick-add";
+import { resolveStatement } from "@/lib/domain/statements";
 import type { AppData } from "@/lib/queries/app-data";
 import type { Movement } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { TransactionInput } from "@/lib/validation/schemas";
 
 type Kind = "expense" | "income";
+
+const INSTALLMENT_OPTIONS = [1, 3, 6, 12];
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "backspace"] as const;
 
@@ -51,17 +55,19 @@ export function QuickAddForm({
   const today = todayInBuenosAires();
   const yesterday = addDaysISO(today, -1);
 
+  const initialKind: Kind = editing?.kind === "income" ? "income" : "expense";
+  const [kind, setKind] = useState<Kind>(initialKind);
+
   const activeMethods = useMemo(
     () =>
       data.paymentMethods.filter(
-        // Las tarjetas de crédito se habilitan en la carga rápida junto con los resúmenes.
-        (m) => (!m.archived && m.type !== "credit_card") || m.id === editing?.paymentMethodId,
+        (m) =>
+          // Un ingreso no entra por una tarjeta de crédito.
+          (!m.archived && (kind === "expense" || m.type !== "credit_card")) ||
+          m.id === editing?.paymentMethodId,
       ),
-    [data.paymentMethods, editing],
+    [data.paymentMethods, editing, kind],
   );
-
-  const initialKind: Kind = editing?.kind === "income" ? "income" : "expense";
-  const [kind, setKind] = useState<Kind>(initialKind);
   const [raw, setRaw] = useState(editing ? centsToInput(editing.amountCents) : "");
   const [categoryId, setCategoryId] = useState<string | null>(editing?.categoryId ?? null);
   const [methodId, setMethodId] = useState<string | null>(() => {
@@ -73,6 +79,11 @@ export function QuickAddForm({
   const [description, setDescription] = useState(editing?.description ?? "");
   const [descriptionFocused, setDescriptionFocused] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [installmentCount, setInstallmentCount] = useState(editing?.installmentsCount ?? 1);
+  const [customCount, setCustomCount] = useState(
+    editing?.installmentsCount != null && !INSTALLMENT_OPTIONS.includes(editing.installmentsCount),
+  );
+  const [installmentMode, setInstallmentMode] = useState<"total" | "installment">("total");
   const [missingCategory, setMissingCategory] = useState(false);
 
   const categories = useMemo(
@@ -101,6 +112,30 @@ export function QuickAddForm({
   const amountCents = parseAmount(raw);
   const canSave = amountCents !== null && amountCents > 0;
 
+  // Tarjeta de crédito seleccionada (solo para gastos): habilita las cuotas.
+  const card =
+    kind === "expense" ? (data.cards.find((c) => c.paymentMethodId === methodId) ?? null) : null;
+  const count = Math.min(60, Math.max(1, installmentCount || 1));
+  const mode = count > 1 ? installmentMode : "total";
+  const installmentHint = useMemo(() => {
+    if (!card) return null;
+    const cents = amountCents !== null && amountCents > 0 ? amountCents : null;
+    const amounts = installmentAmounts(
+      mode === "installment"
+        ? { mode, installmentCents: cents ?? 1, count }
+        : { mode, totalCents: cents ?? count, count },
+    );
+    const plan = planPurchase(card, card.statements, date, amounts);
+    const first = plan[0];
+    if (!first) return null;
+    const due = formatShortDate(resolveStatement(card, card.statements, first.period).dueDate);
+    if (count === 1) return `Vence el ${due}`;
+    const each = cents === null ? "" : ` de ${formatMoneyCompact(amounts[1] ?? first.amountCents)}`;
+    const total =
+      cents !== null && mode === "installment" ? ` · total ${formatMoneyCompact(cents * count)}` : "";
+    return `${count} cuotas${each}${total} · la 1ª vence el ${due}`;
+  }, [card, amountCents, mode, count, date]);
+
   function pressKey(key: string) {
     setRaw((current) => applyAmountKey(current, key));
   }
@@ -110,6 +145,9 @@ export function QuickAddForm({
     setKind(next);
     setCategoryId(null);
     setMissingCategory(false);
+    if (next === "income" && data.cards.some((c) => c.paymentMethodId === methodId)) {
+      setMethodId(data.paymentMethods.find((m) => !m.archived && m.type !== "credit_card")?.id ?? null);
+    }
   }
 
   function categoryName(id: string | null) {
@@ -121,7 +159,14 @@ export function QuickAddForm({
     onClose();
     const pending = createTransaction(input);
     const label = input.kind === "income" ? "Ingreso guardado" : "Gasto guardado";
-    const detail = [formatMoneyCompact(input.amountCents), categoryName(input.categoryId)]
+    const cuotas = input.installments?.count ?? 1;
+    const shownCents =
+      input.installments?.mode === "installment" ? input.amountCents * cuotas : input.amountCents;
+    const detail = [
+      formatMoneyCompact(shownCents),
+      cuotas > 1 ? `${cuotas} cuotas` : null,
+      categoryName(input.categoryId),
+    ]
       .filter(Boolean)
       .join(" · ");
     const toastId = toast.success(label, {
@@ -159,6 +204,7 @@ export function QuickAddForm({
       categoryId,
       paymentMethodId: methodId,
       description: description.trim() === "" ? null : description,
+      installments: card ? { count, mode } : undefined,
     };
     if (!editing) {
       saveNew(input);
@@ -228,7 +274,9 @@ export function QuickAddForm({
           {editing ? (
             confirmingDelete ? (
               <Button type="button" variant="destructive" className="h-9" onClick={remove}>
-                Sí, borrar
+                {(editing.installmentsCount ?? 1) > 1
+                  ? `Sí, borrar las ${editing.installmentsCount} cuotas`
+                  : "Sí, borrar"}
               </Button>
             ) : (
               <Button
@@ -381,6 +429,75 @@ export function QuickAddForm({
             </>
           ) : null}
         </div>
+
+        {card ? (
+          <div className="flex shrink-0 flex-col gap-1.5 px-4">
+            <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
+              <div role="radiogroup" aria-label="Cuotas" className="flex gap-2">
+                {INSTALLMENT_OPTIONS.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    role="radio"
+                    aria-checked={!customCount && count === option}
+                    className={chip(!customCount && count === option)}
+                    onClick={() => {
+                      setCustomCount(false);
+                      setInstallmentCount(option);
+                    }}
+                  >
+                    {option === 1 ? "1 pago" : `${option} cuotas`}
+                  </button>
+                ))}
+                {customCount ? (
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={60}
+                    aria-label="Cantidad de cuotas"
+                    autoFocus
+                    value={installmentCount || ""}
+                    onChange={(event) => setInstallmentCount(Number(event.target.value))}
+                    onFocus={() => setDescriptionFocused(true)}
+                    onBlur={() => setDescriptionFocused(false)}
+                    className="h-9 w-16 shrink-0 rounded-full border border-primary bg-background px-3 text-center text-base outline-none"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={false}
+                    className={chip(false)}
+                    onClick={() => setCustomCount(true)}
+                  >
+                    Otra
+                  </button>
+                )}
+              </div>
+              {count > 1 ? (
+                <>
+                  <span className="h-5 w-px shrink-0 bg-border" aria-hidden />
+                  <button
+                    type="button"
+                    aria-pressed={mode === "installment"}
+                    className={chip(mode === "installment")}
+                    onClick={() =>
+                      setInstallmentMode(mode === "installment" ? "total" : "installment")
+                    }
+                  >
+                    Cargo el valor de la cuota
+                  </button>
+                </>
+              ) : null}
+            </div>
+            {installmentHint ? (
+              <p className="text-xs text-muted-foreground" aria-live="polite">
+                {installmentHint}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="shrink-0 px-4">
           <input

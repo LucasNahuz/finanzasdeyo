@@ -15,8 +15,8 @@ export function DataActions() {
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Datos de ejemplo</h2>
         <p className="text-sm text-muted-foreground">
-          Carga unas semanas de gastos e ingresos inventados para que pruebes la app. Solo funciona
-          si todavía no cargaste movimientos.
+          Carga unas semanas de gastos e ingresos inventados, una tarjeta propia y la de papá con
+          compras en cuotas. Solo funciona si todavía no cargaste movimientos.
         </p>
         <Button
           variant="outline"

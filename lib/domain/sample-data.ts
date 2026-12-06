@@ -48,3 +48,23 @@ export function buildSampleMovements(today: ISODate, weeks = 5): SampleMovement[
   for (const [daysAgo, template] of ONE_OFF) push(daysAgo, template);
   return result.sort((a, b) => b.date.localeCompare(a.date));
 }
+
+export const SAMPLE_CARDS = [
+  { name: "Visa", holderType: "own", holderName: null, closingDay: 25, dueDay: 5, agreedPaymentDay: null, limitCents: 150000000, color: "blue" },
+  { name: "Visa de Papá", holderType: "third_party", holderName: "Papá", closingDay: 20, dueDay: 3, agreedPaymentDay: 1, limitCents: null, color: "emerald" },
+] as const;
+
+/** Compras con tarjeta de ejemplo. `count` > 1 = en cuotas. */
+export const SAMPLE_CARD_PURCHASES = [
+  { card: "Visa", daysAgo: 3, totalCents: 12000000, count: 3, category: "Ropa", description: "Zapatillas" },
+  { card: "Visa", daysAgo: 8, totalCents: 5600000, count: 1, category: "Súper", description: "Coto" },
+  { card: "Visa", daysAgo: 36, totalCents: 9000000, count: 6, category: "Hogar", description: "Auriculares" },
+  { card: "Visa", daysAgo: 41, totalCents: 1800000, count: 1, category: "Farmacia", description: "Farmacity" },
+  { card: "Visa de Papá", daysAgo: 5, totalCents: 24000000, count: 6, category: "Otros", description: "Pasajes" },
+  { card: "Visa de Papá", daysAgo: 38, totalCents: 3500000, count: 1, category: "Regalos", description: "Regalo de mamá" },
+] as const;
+
+/** Cuotas en curso de ejemplo ("próxima 4 de 12"). */
+export const SAMPLE_ONGOING = [
+  { card: "Visa de Papá", description: "Heladera", category: "Hogar", installmentCents: 4500000, nextNumber: 4, totalCount: 12 },
+] as const;

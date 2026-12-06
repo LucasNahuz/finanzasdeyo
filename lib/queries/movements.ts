@@ -18,7 +18,7 @@ export async function getMovements(filters: MovementFilters): Promise<Movement[]
 
   let query = supabase
     .from("transactions")
-    .select("id, kind, amount_cents, date, description, category_id, payment_method_id")
+    .select("id, kind, amount_cents, date, description, category_id, payment_method_id, installments_count, first_installment_number, statement_id")
     .gte("date", start)
     .lt("date", endExclusive)
     .order("date", { ascending: false })
@@ -45,5 +45,8 @@ export async function getMovements(filters: MovementFilters): Promise<Movement[]
     description: row.description,
     categoryId: row.category_id,
     paymentMethodId: row.payment_method_id,
+    installmentsCount: row.installments_count,
+    firstInstallmentNumber: row.first_installment_number,
+    statementId: row.statement_id,
   }));
 }
