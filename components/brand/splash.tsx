@@ -11,13 +11,20 @@ import {
  * (mismo fondo, ícono al centro) para que se sienta como una sola pantalla:
  * la flecha se dibuja, aparece el nombre, late una vez y se desvanece.
  *
- * Es solo HTML + CSS (los estilos están en globals.css, bloque "Intro"): no usa JavaScript,
- * no bloquea los toques y, si la animación no corre, queda oculta. Vive en el layout raíz,
+ * Es HTML + CSS (los estilos están en globals.css, bloque "Intro") más un script mínimo que le
+ * da la largada. No bloquea los toques y, si algo falla, a los 6 segundos se oculta sola. Vive en el layout raíz,
  * así que se ve una vez por carga y no al cambiar de pantalla.
  */
+/**
+ * Arranca la animación recién cuando la página está visible y ya se pintó dos veces.
+ * Sin esto empezaría mientras Android todavía muestra su pantalla de carga y se vería solo el final.
+ */
+const START = `(function(){var d=document,r=requestAnimationFrame;function go(){r(function(){r(function(){setTimeout(function(){d.documentElement.setAttribute("data-splash","go")},120)})})}if(d.visibilityState==="visible")go();else d.addEventListener("visibilitychange",function f(){if(d.visibilityState==="visible"){d.removeEventListener("visibilitychange",f);go()}})})()`;
+
 export function Splash() {
   return (
     <div className="splash" aria-hidden="true">
+      <script dangerouslySetInnerHTML={{ __html: START }} />
       <div className="splash-tile" />
       <div className="splash-pulse">
         <div className="splash-lockup">
