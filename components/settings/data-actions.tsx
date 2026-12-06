@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Download, FileJson, Sparkles, Trash2 } from "lucide-react";
+import { Download, FileJson, FileSpreadsheet, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { loadSampleData, resetAllData } from "@/lib/actions/data";
@@ -16,11 +16,21 @@ export function DataActions() {
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Exportar y respaldar</h2>
         <p className="text-sm text-muted-foreground">
-          El CSV trae todos tus movimientos y se abre con Excel o Google Sheets. El backup en JSON
-          es una copia completa de tus datos: guardalo cada tanto en un lugar seguro, porque el
-          plan gratis de Supabase no hace copias automáticas.
+          La planilla de Excel trae todos tus movimientos ya ordenados, con filtros y un resumen
+          por mes y por categoría. El CSV es el mismo listado en formato simple, por si lo querés
+          importar en otro programa. El backup en JSON es una copia completa de tus datos:
+          guardalo cada tanto en un lugar seguro, porque el plan gratis de Supabase no hace copias
+          automáticas.
         </p>
         {/* Enlaces comunes (no <Link>): son descargas, no navegación. */}
+        <a
+          href="/api/export/xlsx"
+          download
+          className={cn(buttonVariants({ variant: "default" }), "h-12 text-base")}
+        >
+          <FileSpreadsheet aria-hidden />
+          Exportar a Excel
+        </a>
         <a
           href="/api/export/csv"
           download

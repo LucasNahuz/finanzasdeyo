@@ -1,4 +1,4 @@
-import type { ISODate } from "./dates";
+import { monthOf, type ISODate, type ISOMonth } from "./dates";
 
 export type ExportRow = {
   date: ISODate;
@@ -56,4 +56,40 @@ export function movementsToCsv(rows: readonly ExportRow[]): string {
     ].join(SEPARATOR),
   );
   return `﻿${[header.join(SEPARATOR), ...lines].join("\r\n")}\r\n`;
+}
+
+export type MonthSummary = { month: ISOMonth; incomeCents: number; expenseCents: number; balanceCents: number };
+export type CategorySummary = { category: string; totalCents: number; share: number };
+
+/**
+ * Ingresos y gastos por mes, del más nuevo al más viejo. Solo cuentan los movimientos
+ * de tipo ingreso y gasto: los pagos de tarjeta o deuda y los aportes a metas no se suman,
+ * para no contar dos veces lo que ya figura como gasto.
+ */
+export function summarizeByMonth(rows: readonly ExportRow[]): MonthSummary[] {
+  const byMonth = new Map<ISOMonth, MonthSummary>();
+  for (const row of rows) {
+    if (row.kind !== "income" && row.kind !== "expense") continue;
+    const month = monthOf(row.date);
+    const entry = byMonth.get(month) ?? { month, incomeCents: 0, expenseCents: 0, balanceCents: 0 };
+    if (row.kind === "income") entry.incomeCents += row.amountCents;
+    else entry.expenseCents += row.amountCents;
+    entry.balanceCents = entry.incomeCents - entry.expenseCents;
+    byMonth.set(month, entry);
+  }
+  return [...byMonth.values()].sort((a, b) => b.month.localeCompare(a.month));
+}
+
+/** Gastos acumulados por categoría, de mayor a menor, con su parte del total (0 a 1). */
+export function summarizeExpensesByCategory(rows: readonly ExportRow[]): CategorySummary[] {
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    if (row.kind !== "expense") continue;
+    const category = row.category ?? "Sin categoría";
+    totals.set(category, (totals.get(category) ?? 0) + row.amountCents);
+  }
+  const total = [...totals.values()].reduce((sum, cents) => sum + cents, 0);
+  return [...totals.entries()]
+    .map(([category, totalCents]) => ({ category, totalCents, share: total > 0 ? totalCents / total : 0 }))
+    .sort((a, b) => b.totalCents - a.totalCents || a.category.localeCompare(b.category, "es"));
 }
