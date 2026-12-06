@@ -38,7 +38,7 @@ function NavBar({ pathname }: { pathname: string }) {
   const { openNew } = useQuickAdd();
 
   const renderItem = ({ href, label, icon: Icon }: Item) => {
-    const active = href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/mas" && /^\/(ajustes|tarjetas|fijos|deudas|onboarding)/.test(pathname));
+    const active = href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/mas" && /^\/(ajustes|tarjetas|fijos|deudas|presupuestos|onboarding)/.test(pathname));
     return (
       <li key={href} className="flex-1">
         <Link

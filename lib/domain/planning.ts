@@ -1,6 +1,7 @@
 import { billOccursIn, type BillSchedule } from "./bills";
 import { addMonthsISO, monthOf, parseISODate, type ISODate, type ISOMonth } from "./dates";
 import { debtSummary, installmentDueDate, type DebtInput } from "./debts";
+import { goalSummary, plannedContribution, type GoalInput } from "./goals";
 import { expectedIncome, type IncomeSource } from "./income";
 import type { StatementState } from "./statement-balance";
 import {
@@ -53,6 +54,8 @@ export type PlanDebt = {
   payments: ReadonlyArray<{ date: ISODate; amountCents: number }>;
 };
 
+export type PlanGoal = { id: string; name: string; input: GoalInput };
+
 export type PlanInput = {
   today: ISODate;
   incomeSources: readonly IncomeSource[];
@@ -62,19 +65,22 @@ export type PlanInput = {
   bills: readonly PlanBill[];
   occurrences: readonly PlanOccurrence[];
   debts: readonly PlanDebt[];
+  /** Metas de ahorro activas: su aporte mensual cuenta como compromiso. */
+  goals?: readonly PlanGoal[];
 };
 
 // ---------------------------------------------------------------------------
 // Salida
 // ---------------------------------------------------------------------------
 
-export type CommitmentGroup = "fixed" | "card" | "third_party" | "debt";
+export type CommitmentGroup = "fixed" | "card" | "third_party" | "debt" | "goal";
 
 export const GROUP_LABELS: Record<CommitmentGroup, string> = {
   fixed: "Gastos fijos",
   card: "Tarjetas",
   third_party: "Tarjetas de otra persona",
   debt: "Préstamos y deudas",
+  goal: "Ahorro y metas",
 };
 
 export type Commitment = {
@@ -96,7 +102,8 @@ export type Commitment = {
   ref:
     | { type: "bill"; occurrenceId: string | null; billId: string }
     | { type: "statement"; cardId: string; statementId: string }
-    | { type: "debt"; debtId: string };
+    | { type: "debt"; debtId: string }
+    | { type: "goal"; goalId: string };
 };
 
 export type PlannedIncome = {
@@ -343,6 +350,31 @@ function debtCommitments(input: PlanInput, month: ISOMonth): Commitment[] {
   return result;
 }
 
+function goalCommitments(input: PlanInput, month: ISOMonth): Commitment[] {
+  const currentMonth = monthOf(input.today);
+  const result: Commitment[] = [];
+  for (const goal of input.goals ?? []) {
+    const pendingCents = plannedContribution(goal.input, input.today, month);
+    const paidCents =
+      month === currentMonth ? goalSummary(goal.input, input.today).depositedThisMonthCents : 0;
+    if (pendingCents === 0 && paidCents === 0) continue;
+    result.push({
+      key: `goal-${goal.id}-${month}`,
+      group: "goal",
+      label: goal.name,
+      // No tiene vencimiento: se muestra al final del mes.
+      date: dayInMonth(month, 31),
+      plannedCents: Math.max(goal.input.monthlyCents, paidCents),
+      paidCents,
+      pendingCents,
+      amountCents: paidCents + pendingCents,
+      detail: [],
+      ref: { type: "goal", goalId: goal.id },
+    });
+  }
+  return result;
+}
+
 /** Plan de un mes: ingresos esperados, compromisos y cuánto queda libre. */
 export function buildMonthPlan(input: PlanInput, month: ISOMonth): MonthPlan {
   const incomes = incomesFor(input, month);
@@ -350,6 +382,7 @@ export function buildMonthPlan(input: PlanInput, month: ISOMonth): MonthPlan {
     ...fixedCommitments(input, month),
     ...cardCommitments(input, month),
     ...debtCommitments(input, month),
+    ...goalCommitments(input, month),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
 
   const groups = (Object.keys(GROUP_LABELS) as CommitmentGroup[])
@@ -475,6 +508,7 @@ export function calendarEvents(
   }
   for (const commitment of plan.commitments) {
     if (monthOf(commitment.date) !== month) continue; // atrasados de otros meses
+    if (commitment.group === "goal") continue; // los aportes no tienen fecha
     events.push({
       date: commitment.date,
       kind: commitment.group === "fixed" ? "fixed" : commitment.group === "debt" ? "debt" : "card",

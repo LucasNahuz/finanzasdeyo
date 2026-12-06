@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Check, Plus } from "lucide-react";
+import { BudgetForm, GoalForm } from "@/components/budgets/budget-forms";
 import { CardForm } from "@/components/cards/card-form";
 import { OngoingForm } from "@/components/cards/statement-forms";
 import { DebtForm, IncomeForm } from "@/components/debts/debt-forms";
@@ -12,6 +13,7 @@ import { completeOnboarding } from "@/lib/actions/fixed";
 import { formatMoney } from "@/lib/domain/money";
 import { getAppData } from "@/lib/queries/app-data";
 import { getBills, getDebts, getIncome } from "@/lib/queries/fixed";
+import { getPlanning } from "@/lib/queries/planning";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Primeros pasos" };
@@ -28,6 +30,10 @@ const STEPS = [
   },
   { title: "Gastos fijos", intro: "Lo que pagás todos los meses. Tocá los que tengas y completá el monto." },
   { title: "Deudas y préstamos", intro: "Préstamos en cuotas o plata que le debés a alguien." },
+  {
+    title: "Presupuestos y metas",
+    intro: "Opcional: un tope mensual para las categorías donde querés controlarte y una meta de ahorro.",
+  },
 ] as const;
 
 const BILL_PRESETS = [
@@ -260,6 +266,79 @@ async function StepBody({ step }: { step: number }) {
             <>
               <Plus aria-hidden />
               Otro gasto fijo
+            </>
+          }
+          triggerProps={addProps}
+        />
+      </div>
+    );
+  }
+
+  if (step === 6) {
+    const { budgets, goals } = await getPlanning();
+    const withBudget = new Set(budgets.budgets.map((b) => b.categoryId));
+    const suggested = ["Súper", "Comida y delivery", "Salidas", "Transporte"];
+    const free = categories.filter((c) => !withBudget.has(c.id));
+    const activeGoals = goals.filter((goal) => !goal.archived);
+    return (
+      <div className="flex flex-col gap-4">
+        {budgets.budgets.length + activeGoals.length > 0 ? (
+          <ul className="divide-y overflow-hidden rounded-xl border">
+            {budgets.budgets.map((budget) => (
+              <Done key={budget.categoryId}>
+                <span className="truncate">
+                  {app.categories.find((c) => c.id === budget.categoryId)?.name ?? "Categoría"}
+                </span>
+                <span className="shrink-0 font-medium tabular-nums">
+                  {formatMoney(budget.monthlyCents)} por mes
+                </span>
+              </Done>
+            ))}
+            {activeGoals.map((goal) => (
+              <Done key={goal.id}>
+                <span className="truncate">Meta · {goal.name}</span>
+                <span className="shrink-0 font-medium tabular-nums">
+                  {formatMoney(goal.input.targetCents)}
+                </span>
+              </Done>
+            ))}
+          </ul>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {free
+            .filter((c) => suggested.includes(c.name))
+            .map((category) => (
+              <BudgetForm
+                key={category.id}
+                budget={{ categoryId: category.id, monthlyCents: 0, categoryName: category.name }}
+                categories={[]}
+                trigger={
+                  <>
+                    <Plus aria-hidden />
+                    {category.name}
+                  </>
+                }
+                triggerProps={{ variant: "outline", className: "h-11 rounded-full px-4" }}
+              />
+            ))}
+        </div>
+        {free.length > 0 ? (
+          <BudgetForm
+            categories={free}
+            trigger={
+              <>
+                <Plus aria-hidden />
+                Otro presupuesto
+              </>
+            }
+            triggerProps={addProps}
+          />
+        ) : null}
+        <GoalForm
+          trigger={
+            <>
+              <Plus aria-hidden />
+              Agregar meta de ahorro
             </>
           }
           triggerProps={addProps}

@@ -2,7 +2,10 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { budgetAlert } from "@/lib/domain/budgets";
+import { monthOf, todayInBuenosAires } from "@/lib/domain/dates";
 import { installmentAmounts, planPurchase } from "@/lib/domain/installments";
+import { loadConsumption } from "@/lib/server/budgets";
 import { saveCardPurchase } from "@/lib/server/card-purchases";
 import { loadCards, type Supabase } from "@/lib/server/cards";
 import { createClient } from "@/lib/supabase/server";
@@ -63,15 +66,34 @@ async function saveWithCard(
   });
 }
 
+export type BudgetNotice = { level: "warn" | "over"; percent: number };
+
+/** Consumo del mes actual en la categoría, solo si tiene presupuesto. */
+async function budgetState(
+  supabase: Supabase,
+  tx: { kind: string; categoryId: string | null },
+): Promise<{ monthlyCents: number; spentCents: number } | null> {
+  if (tx.kind !== "expense" || !tx.categoryId) return null;
+  const { data: budget } = await supabase
+    .from("budgets")
+    .select("monthly_cents")
+    .eq("category_id", tx.categoryId)
+    .maybeSingle();
+  if (!budget) return null;
+  const spent = await loadConsumption(supabase, monthOf(todayInBuenosAires()));
+  return { monthlyCents: budget.monthly_cents, spentCents: spent.get(tx.categoryId) ?? 0 };
+}
+
 export async function createTransaction(
   input: TransactionInput,
-): Promise<ActionResult<{ id: string }>> {
+): Promise<ActionResult<{ id: string; budget?: BudgetNotice }>> {
   const parsed = transactionInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const tx = parsed.data;
 
   const supabase = await createClient();
   try {
+    const before = await budgetState(supabase, tx).catch(() => null);
     const card = tx.kind === "expense" ? await findCard(supabase, tx.paymentMethodId) : null;
     let id: string;
     if (card) {
@@ -86,8 +108,17 @@ export async function createTransaction(
       id = data.id;
     }
     await rememberMethod(supabase, tx.paymentMethodId);
+    // Aviso de presupuesto: solo si este gasto cruzó el 80% o el 100%.
+    let budget: BudgetNotice | undefined;
+    if (before) {
+      const after = await budgetState(supabase, tx).catch(() => null);
+      const level = after ? budgetAlert(before.spentCents, after.spentCents, after.monthlyCents) : null;
+      if (after && level) {
+        budget = { level, percent: Math.round((after.spentCents / after.monthlyCents) * 100) };
+      }
+    }
     refresh();
-    return { ok: true, id };
+    return { ok: true, id, budget };
   } catch {
     return { ok: false, error: GENERIC_ERROR };
   }

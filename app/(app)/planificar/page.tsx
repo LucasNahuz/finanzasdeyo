@@ -26,7 +26,7 @@ export default function PlanificarPage({ searchParams }: PageProps<"/planificar"
 
 async function Content({ searchParams }: Pick<PageProps<"/planificar">, "searchParams">) {
   const [{ mes }, data] = await Promise.all([searchParams, getPlanning()]);
-  const { today, input, endings } = data;
+  const { today, input, endings, variableBudgetsCents } = data;
   const current = monthOf(today);
   const months = planMonths(today);
   const requested = Array.isArray(mes) ? mes[0] : mes;
@@ -69,6 +69,21 @@ async function Content({ searchParams }: Pick<PageProps<"/planificar">, "searchP
               <dd className="text-base font-medium tabular-nums">{formatMoney(plan.committedCents)}</dd>
             </div>
           </dl>
+          {variableBudgetsCents > 0 ? (
+            <p className="mt-3 border-t pt-3 text-sm">
+              <span className="text-muted-foreground">
+                Después de reservar {formatMoney(variableBudgetsCents)} de presupuestos:{" "}
+              </span>
+              <span
+                className={cn(
+                  "font-semibold tabular-nums",
+                  plan.freeCents - variableBudgetsCents < 0 && "text-red-600 dark:text-red-400",
+                )}
+              >
+                {formatMoney(plan.freeCents - variableBudgetsCents)}
+              </span>
+            </p>
+          ) : null}
           {plan.freeCents < 0 ? (
             <p className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">
               Los compromisos superan a los ingresos de este mes.
@@ -187,7 +202,9 @@ function CommitmentRow({ item, year, showStatus }: { item: Commitment; year: str
         : `/tarjetas/${item.ref.cardId}`
       : item.ref.type === "debt"
         ? "/deudas"
-        : "/fijos";
+        : item.ref.type === "goal"
+          ? "/presupuestos"
+          : "/fijos";
   const paid = item.pendingCents === 0;
   return (
     <div className="p-3">
@@ -195,7 +212,7 @@ function CommitmentRow({ item, year, showStatus }: { item: Commitment; year: str
         <span className="min-w-0">
           <span className="block truncate font-medium">{item.label}</span>
           <span className="block text-sm text-muted-foreground">
-            {formatShortDate(item.date, year)}
+            {item.group === "goal" ? "Aporte del mes" : formatShortDate(item.date, year)}
             {showStatus && paid ? " · pagado" : ""}
             {showStatus && !paid && item.paidCents > 0 ? ` · pagaste ${formatMoney(item.paidCents)}` : ""}
           </span>

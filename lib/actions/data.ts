@@ -9,6 +9,7 @@ import {
   SAMPLE_CARDS,
   SAMPLE_ONGOING,
 } from "@/lib/domain/sample-data";
+import { saveBudget, saveGoal } from "@/lib/actions/budgets";
 import { saveBill, saveDebt, saveIncomeSettings } from "@/lib/actions/fixed";
 import { addMonthsToDate } from "@/lib/domain/bills";
 import { monthOf } from "@/lib/domain/dates";
@@ -147,6 +148,15 @@ export async function loadSampleData(): Promise<ActionResult<{ count: number }>>
       totalCents: null,
       plan: { installmentCents: 8500000, installmentsCount: 12, nextNumber: 5, dueDay: 12 },
       notes: null,
+    }),
+    saveBudget({ categoryId: categoryIds.get("Súper") ?? "", monthlyCents: 25000000 }),
+    saveBudget({ categoryId: categoryIds.get("Comida y delivery") ?? "", monthlyCents: 8000000 }),
+    saveBudget({ categoryId: categoryIds.get("Salidas") ?? "", monthlyCents: 6000000 }),
+    saveGoal(null, {
+      name: "Fondo de emergencia",
+      targetCents: 300000000,
+      targetDate: null,
+      monthlyCents: 15000000,
     }),
   ]);
   if (fixed.some((result) => !result.ok)) {

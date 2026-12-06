@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarDays, ChevronRight } from "lucide-react";
+import { BudgetBar } from "@/components/budgets/budget-bar";
 import { PayStatementForm } from "@/components/cards/statement-forms";
 import { PageHeader } from "@/components/layout/page-header";
 import { PaymentForm } from "@/components/payment-form";
@@ -68,6 +69,8 @@ async function Dashboard() {
   const accounts = app.paymentMethods.filter((m) => !m.archived && m.type !== "credit_card");
   const methods = app.paymentMethods.filter((m) => !m.archived);
   const negative = available.availableCents < 0;
+  // Los tres presupuestos más cerca del límite (ya vienen ordenados).
+  const topBudgets = data.budgets.budgets.filter((b) => b.spentCents > 0).slice(0, 3);
 
   return (
     <div className="flex flex-col gap-6">
@@ -191,6 +194,33 @@ async function Dashboard() {
           </ul>
         )}
       </section>
+
+      <section>
+        <div className="mb-2 flex items-center justify-between px-1">
+          <h2 className="text-sm font-medium text-muted-foreground">Presupuestos más cerca del límite</h2>
+          <Link href="/presupuestos" className="text-sm font-medium underline underline-offset-4">
+            Ver todos
+          </Link>
+        </div>
+        {topBudgets.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+            {data.budgets.budgets.length === 0
+              ? "Todavía no armaste presupuestos por categoría."
+              : "Todavía no gastaste en ninguna categoría con presupuesto este mes."}
+          </p>
+        ) : (
+          <ul className="divide-y overflow-hidden rounded-xl border">
+            {topBudgets.map((budget) => (
+              <li key={budget.categoryId} className="p-3">
+                <BudgetBar
+                  budget={budget}
+                  name={app.categories.find((c) => c.id === budget.categoryId)?.name ?? "Categoría"}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
@@ -257,7 +287,13 @@ function PayButton({
   }
   return (
     <Link
-      href={ref.type === "statement" ? `/tarjetas/${ref.cardId}` : "/fijos"}
+      href={
+        ref.type === "statement"
+          ? `/tarjetas/${ref.cardId}`
+          : ref.type === "goal"
+            ? "/presupuestos"
+            : "/fijos"
+      }
       className="flex h-10 shrink-0 items-center rounded-lg border px-4 text-sm font-medium"
     >
       Ver

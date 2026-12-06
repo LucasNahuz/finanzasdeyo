@@ -184,6 +184,28 @@ export const incomeConfirmSchema = z.object({
 });
 export type IncomeConfirmInput = z.input<typeof incomeConfirmSchema>;
 
+export const budgetInputSchema = z.object({
+  categoryId: z.uuid("Elegí una categoría"),
+  monthlyCents: cents,
+});
+export type BudgetInput = z.input<typeof budgetInputSchema>;
+
+export const goalInputSchema = z.object({
+  name: z.string().trim().min(1, "Ponele un nombre a la meta").max(60, "El nombre es muy largo"),
+  targetCents: cents,
+  targetDate: dateString.nullable(),
+  monthlyCents: z.number().int().min(0).max(MAX_CENTS),
+});
+export type GoalInputForm = z.input<typeof goalInputSchema>;
+
+export const goalMovementSchema = z.object({
+  kind: z.enum(["savings_deposit", "savings_withdrawal"]),
+  amountCents: cents,
+  date: dateString,
+  paymentMethodId: z.uuid("Elegí una cuenta"),
+});
+export type GoalMovementInput = z.input<typeof goalMovementSchema>;
+
 export function firstError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Datos inválidos";
 }

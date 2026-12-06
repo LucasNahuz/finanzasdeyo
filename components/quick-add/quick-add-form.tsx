@@ -187,6 +187,17 @@ export function QuickAddForm({
       if (!result.ok) {
         toast.dismiss(toastId);
         toast.error(result.error, { description: `No se guardó: ${detail}` });
+      } else if (result.budget) {
+        const name = categoryName(input.categoryId) ?? "esta categoría";
+        const message =
+          result.budget.level === "over"
+            ? `Te pasaste del presupuesto de ${name}`
+            : `Ya usaste el ${result.budget.percent}% del presupuesto de ${name}`;
+        toast.warning(message, {
+          description:
+            result.budget.level === "over" ? `Vas por el ${result.budget.percent}% este mes.` : undefined,
+          duration: 8000,
+        });
       }
     });
   }

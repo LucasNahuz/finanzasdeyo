@@ -2,7 +2,9 @@ import "server-only";
 import { addDaysISO, addMonthsISO, monthOf, monthRange, type ISODate } from "@/lib/domain/dates";
 import type { PlanEnding, PlanInput, RentDates } from "@/lib/domain/planning";
 import { loadLedgers, type CardLedger } from "@/lib/queries/cards";
+import { variableBudgetsCents } from "@/lib/domain/budgets";
 import { loadBills, type BillsData } from "@/lib/server/bills";
+import { loadBudgets, loadGoals, type BudgetsData, type GoalView } from "@/lib/server/budgets";
 import type { Supabase } from "@/lib/server/cards";
 import { loadDebts, loadIncomeSources, type DebtView } from "@/lib/server/debts";
 
@@ -17,6 +19,11 @@ export type PlanningData = {
   ledgers: CardLedger[];
   bills: BillsData;
   debts: DebtView[];
+  /** Presupuestos con el consumo del mes actual. */
+  budgets: BudgetsData;
+  /** Suma de presupuestos de gastos variables (los que no son ya un gasto fijo). */
+  variableBudgetsCents: number;
+  goals: GoalView[];
 };
 
 /** Junta todo lo que necesitan Inicio, Planificar y Calendario. */
@@ -24,11 +31,13 @@ export async function loadPlanning(supabase: Supabase, today: ISODate): Promise<
   const currentMonth = monthOf(today);
   const { start, endExclusive } = monthRange(currentMonth);
 
-  const [ledgers, bills, debts, incomeSources, monthRows, lastInstallments] = await Promise.all([
+  const [ledgers, bills, debts, incomeSources, budgets, goals, monthRows, lastInstallments] = await Promise.all([
     loadLedgers(supabase, today),
     loadBills(supabase, today),
     loadDebts(supabase),
     loadIncomeSources(supabase),
+    loadBudgets(supabase, currentMonth),
+    loadGoals(supabase, today),
     supabase
       .from("transactions")
       .select("kind, amount_cents, date, payment_method_id, income_source_id, description")
@@ -139,6 +148,9 @@ export async function loadPlanning(supabase: Supabase, today: ISODate): Promise<
       input: debt.input,
       payments: debt.payments,
     })),
+    goals: goals
+      .filter((goal) => !goal.archived)
+      .map((goal) => ({ id: goal.id, name: goal.name, input: goal.input })),
   };
 
   return {
@@ -156,6 +168,12 @@ export async function loadPlanning(supabase: Supabase, today: ISODate): Promise<
     ledgers,
     bills,
     debts,
+    budgets,
+    variableBudgetsCents: variableBudgetsCents(
+      budgets.budgets,
+      new Set(bills.bills.filter((bill) => bill.active).map((bill) => bill.categoryId)),
+    ),
+    goals,
   };
 }
 
