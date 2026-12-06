@@ -79,3 +79,15 @@ export function applyAmountKey(raw: string, key: string): string {
   if (whole === "0") return key;
   return raw + key;
 }
+
+/** Monto abreviado para gráficos: "$ 810 mil", "$ 1,2 M". */
+export function formatMoneyShort(cents: Cents): string {
+  const pesos = Math.round(cents / 100);
+  const abs = Math.abs(pesos);
+  const sign = pesos < 0 ? "-" : "";
+  if (abs >= 1_000_000) {
+    return `${sign}$ ${(abs / 1_000_000).toLocaleString("es-AR", { maximumFractionDigits: 1 })} M`;
+  }
+  if (abs >= 1_000) return `${sign}$ ${Math.round(abs / 1_000)} mil`;
+  return `${sign}$ ${abs}`;
+}

@@ -5,6 +5,7 @@ import {
   ChevronRight,
   CreditCard,
   Banknote,
+  CalendarDays,
   Database,
   HandCoins,
   ListChecks,
@@ -26,6 +27,7 @@ type Item = { href: string; label: string; detail: string; icon: LucideIcon };
 const sections: Item[] = [
   { href: "/tarjetas", label: "Tarjetas", detail: "Resúmenes, cuotas y pagos", icon: CreditCard },
   { href: "/fijos", label: "Gastos fijos", detail: "Alquiler, servicios y suscripciones", icon: Repeat },
+  { href: "/calendario", label: "Calendario", detail: "Vencimientos y cobros del mes", icon: CalendarDays },
   { href: "/deudas", label: "Deudas", detail: "Préstamos y lo que le debés a alguien", icon: HandCoins },
 ];
 

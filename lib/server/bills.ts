@@ -47,7 +47,12 @@ export type OccurrenceView = {
   dueDate: ISODate;
   estimatedCents: number;
   status: OccurrenceStatus;
-  payment: { transactionId: string; amountCents: number; date: ISODate } | null;
+  payment: {
+    transactionId: string;
+    amountCents: number;
+    date: ISODate;
+    paymentMethodId: string | null;
+  } | null;
 };
 
 export type BillsData = { bills: BillView[]; occurrences: OccurrenceView[] };
@@ -141,7 +146,7 @@ export async function loadBills(supabase: Supabase, today: ISODate): Promise<Bil
     ids.length > 0
       ? await supabase
           .from("transactions")
-          .select("id, amount_cents, date, bill_occurrence_id")
+          .select("id, amount_cents, date, bill_occurrence_id, payment_method_id")
           .in("bill_occurrence_id", ids)
       : { data: [], error: null };
   if (paymentsError) throw new Error(`No se pudieron cargar los pagos: ${paymentsError.message}`);
@@ -162,7 +167,12 @@ export async function loadBills(supabase: Supabase, today: ISODate): Promise<Bil
           today,
         ),
         payment: payment
-          ? { transactionId: payment.id, amountCents: payment.amount_cents, date: payment.date }
+          ? {
+              transactionId: payment.id,
+              amountCents: payment.amount_cents,
+              date: payment.date,
+              paymentMethodId: payment.payment_method_id,
+            }
           : null,
       };
     }),
