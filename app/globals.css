@@ -138,6 +138,105 @@
     @apply font-sans;
   }
 }
+/*
+ * Intro: pantalla de marca al abrir la app (components/brand/splash.tsx).
+ * Por defecto está oculta y nunca recibe toques; solo se ve mientras corre la animación.
+ */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--brand-dark);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  animation: splash-screen 1.9s ease-out both;
+}
+.splash > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* El mismo recuadro del ícono que muestra Android, que se abre y deja el isotipo solo. */
+.splash-tile {
+  width: 220px;
+  height: 220px;
+  border-radius: 34%;
+  background: linear-gradient(160deg, var(--brand-primary), var(--brand-dark));
+  animation: splash-tile 0.45s ease-out both;
+}
+.splash-pulse {
+  /* Centrado con flex: el logo armado es más ancho que un celu antes de achicarse, y así desborda parejo. */
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  animation: splash-pulse 0.5s ease-in-out 1.05s both;
+}
+.splash-lockup {
+  display: flex;
+  flex: none;
+  align-items: center;
+  animation: splash-shrink 0.45s cubic-bezier(0.3, 0, 0.2, 1) 0.6s both;
+}
+.splash-iso {
+  position: relative;
+  width: 143px;
+  flex: none;
+}
+.splash-iso svg {
+  display: block;
+  width: 100%;
+}
+.splash-arrow {
+  position: absolute;
+  inset: 0;
+  animation: splash-draw 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both;
+}
+.splash-word {
+  width: 0;
+  flex: none;
+  overflow: hidden;
+  opacity: 0;
+  animation: splash-word 0.45s cubic-bezier(0.3, 0, 0.2, 1) 0.6s both;
+}
+.splash-word svg {
+  display: block;
+  width: 332px;
+  margin-left: 6px;
+}
+@keyframes splash-screen {
+  0%, 82% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@keyframes splash-tile {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+/* La flecha se "dibuja" de abajo a la izquierda hacia arriba a la derecha. */
+@keyframes splash-draw {
+  0% { clip-path: inset(0 100% 0 0); }
+  100% { clip-path: inset(0 0 0 0); }
+}
+@keyframes splash-shrink {
+  0% { transform: scale(1); }
+  100% { transform: scale(0.62); }
+}
+@keyframes splash-word {
+  0% { width: 0; opacity: 0; }
+  100% { width: 338px; opacity: 1; }
+}
+@keyframes splash-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash {
+    display: none;
+  }
+}
+
 /* Si el sistema pide menos movimiento, sin animaciones ni transiciones largas. */
 @media (prefers-reduced-motion: reduce) {
   *,
