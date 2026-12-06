@@ -34,3 +34,53 @@ export function toISODate(date: Date): ISODate {
 export function formatLongDate(date: ISODate): string {
   return format(parseISODate(date), "EEEE d 'de' MMMM", { locale: es });
 }
+
+export function addDaysISO(date: ISODate, days: number): ISODate {
+  const d = parseISODate(date);
+  d.setDate(d.getDate() + days);
+  return toISODate(d);
+}
+
+/** Mes de negocio en formato `yyyy-MM`. */
+export type ISOMonth = string;
+
+export function monthOf(date: ISODate): ISOMonth {
+  return date.slice(0, 7);
+}
+
+export function isISOMonth(value: string): value is ISOMonth {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+}
+
+export function isISODate(value: string): value is ISODate {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = parseISODate(value);
+  return !Number.isNaN(parsed.getTime()) && toISODate(parsed) === value;
+}
+
+/** Primer día del mes y primer día del mes siguiente (rango semiabierto). */
+export function monthRange(month: ISOMonth): { start: ISODate; endExclusive: ISODate } {
+  return { start: `${month}-01`, endExclusive: `${addMonthsISO(month, 1)}-01` };
+}
+
+export function addMonthsISO(month: ISOMonth, delta: number): ISOMonth {
+  const [y = 0, m = 1] = month.split("-").map(Number);
+  const index = y * 12 + (m - 1) + delta;
+  const year = Math.floor(index / 12);
+  return `${year}-${String(index - year * 12 + 1).padStart(2, "0")}`;
+}
+
+/** "diciembre 2026" */
+export function formatMonth(month: ISOMonth): string {
+  return format(parseISODate(`${month}-01`), "MMMM yyyy", { locale: es });
+}
+
+/** "Hoy", "Ayer" o "viernes 4 de diciembre". */
+export function formatDayLabel(date: ISODate, today: ISODate): string {
+  if (date === today) return "Hoy";
+  if (date === addDaysISO(today, -1)) return "Ayer";
+  const sameYear = date.slice(0, 4) === today.slice(0, 4);
+  return format(parseISODate(date), sameYear ? "EEEE d 'de' MMMM" : "EEEE d 'de' MMMM 'de' yyyy", {
+    locale: es,
+  });
+}

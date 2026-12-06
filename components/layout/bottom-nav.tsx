@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarRange, House, List, Menu, Plus, type LucideIcon } from "lucide-react";
-import { toast } from "sonner";
+import { useQuickAdd } from "@/components/quick-add/quick-add-provider";
 import { cn } from "@/lib/utils";
 
 type Item = { href: string; label: string; icon: LucideIcon };
@@ -19,9 +19,10 @@ const right: Item[] = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { openNew } = useQuickAdd();
 
   const renderItem = ({ href, label, icon: Icon }: Item) => {
-    const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+    const active = href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/mas" && pathname.startsWith("/ajustes"));
     return (
       <li key={href} className="flex-1">
         <Link
@@ -50,8 +51,7 @@ export function BottomNav() {
           <button
             type="button"
             aria-label="Cargar un gasto"
-            // La carga rápida llega en la Fase 1.
-            onClick={() => toast("La carga rápida llega en la próxima fase.")}
+            onClick={openNew}
             className="-mt-6 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95"
           >
             <Plus className="size-7" aria-hidden />
